@@ -1,0 +1,237 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Downhill Ski Game</title>
+
+<style>
+  body {
+    margin: 0;
+    overflow: hidden;
+    background: #cce7ff;
+    font-family: Arial;
+  }
+
+  canvas {
+    display: block;
+    margin: 0 auto;
+    background: linear-gradient(#a3d5ff, #ffffff);
+  }
+
+  #score {
+    position: absolute;
+    top: 10px;
+    left: 20px;
+    font-size: 20px;
+  }
+
+  #gameOver {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 30px;
+    display: none;
+    text-align: center;
+  }
+</style>
+
+</head>
+<body>
+
+<div id="score">Score: 0</div>
+<div id="gameOver">Game Over<br>Press R to Restart</div>
+
+<canvas id="gameCanvas" width="800" height="400"></canvas>
+
+<script>
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+// Slope function (used for EVERYTHING)
+function getGroundY(x) {
+  return 250 + (x / canvas.width) * 100;
+}
+
+// Skier
+let skier = {
+  x: 150,
+  y: 0,
+  dy: 0,
+  gravity: 0.5,
+  jumpPower: -11,
+  grounded: false
+};
+
+let obstacles = [];
+let score = 0;
+let frame = 0;
+let gameOver = false;
+
+// Draw skier
+function drawSkier() {
+  ctx.strokeStyle = "black";
+  ctx.lineWidth = 2;
+
+  // body
+  ctx.beginPath();
+  ctx.moveTo(skier.x, skier.y);
+  ctx.lineTo(skier.x, skier.y + 20);
+  ctx.stroke();
+
+  // head
+  ctx.beginPath();
+  ctx.arc(skier.x, skier.y - 5, 5, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // legs
+  ctx.beginPath();
+  ctx.moveTo(skier.x, skier.y + 20);
+  ctx.lineTo(skier.x - 10, skier.y + 35);
+  ctx.moveTo(skier.x, skier.y + 20);
+  ctx.lineTo(skier.x + 10, skier.y + 35);
+  ctx.stroke();
+
+  // skis
+  ctx.strokeStyle = "red";
+  ctx.beginPath();
+  ctx.moveTo(skier.x - 15, skier.y + 35);
+  ctx.lineTo(skier.x + 15, skier.y + 35);
+  ctx.stroke();
+}
+
+// Draw slope
+function drawSlope() {
+  ctx.fillStyle = "#ffffff";
+  ctx.beginPath();
+  ctx.moveTo(0, getGroundY(0));
+
+  for (let x = 0; x <= canvas.width; x++) {
+    ctx.lineTo(x, getGroundY(x));
+  }
+
+  ctx.lineTo(canvas.width, canvas.height);
+  ctx.lineTo(0, canvas.height);
+  ctx.closePath();
+  ctx.fill();
+}
+
+// Draw tree
+function drawTree(tree) {
+  // trunk
+  ctx.fillStyle = "brown";
+  ctx.fillRect(tree.x - 5, tree.y - 20, 10, 20);
+
+  // leaves
+  ctx.fillStyle = "green";
+  ctx.beginPath();
+  ctx.moveTo(tree.x, tree.y - 50);
+  ctx.lineTo(tree.x - 20, tree.y);
+  ctx.lineTo(tree.x + 20, tree.y);
+  ctx.closePath();
+  ctx.fill();
+}
+
+// Update game
+function update() {
+  if (gameOver) return;
+
+  frame++;
+  score++;
+  document.getElementById("score").innerText = "Score: " + score;
+
+  // Gravity
+  skier.y += skier.dy;
+  skier.dy += skier.gravity;
+
+  // Ground collision
+  let groundY = getGroundY(skier.x);
+
+  if (skier.y + 35 >= groundY) {
+    skier.y = groundY - 35;
+    skier.dy = 0;
+    skier.grounded = true;
+  }
+
+  // Spawn trees
+  if (frame % 90 === 0) {
+    let x = canvas.width;
+    let y = getGroundY(x);
+    obstacles.push({ x, y });
+  }
+
+  // Move trees
+  obstacles.forEach(tree => {
+    tree.x -= 6;
+    tree.y = getGroundY(tree.x);
+
+    // Collision detection
+    if (
+      skier.x + 10 > tree.x - 15 &&
+      skier.x - 10 < tree.x + 15 &&
+      skier.y + 35 > tree.y - 10
+    ) {
+      endGame();
+    }
+  });
+
+  obstacles = obstacles.filter(t => t.x > -50);
+}
+
+// Draw everything
+function draw() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  drawSlope();
+  drawSkier();
+  obstacles.forEach(drawTree);
+}
+
+// Game loop
+function gameLoop() {
+  update();
+  draw();
+  requestAnimationFrame(gameLoop);
+}
+
+// Jump
+function jump() {
+  if (skier.grounded) {
+    skier.dy = skier.jumpPower;
+    skier.grounded = false;
+  }
+}
+
+// End game
+function endGame() {
+  gameOver = true;
+  document.getElementById("gameOver").style.display = "block";
+}
+
+// Reset
+function resetGame() {
+  skier.dy = 0;
+  obstacles = [];
+  score = 0;
+  frame = 0;
+  gameOver = false;
+  document.getElementById("gameOver").style.display = "none";
+}
+
+// Controls
+document.addEventListener("keydown", e => {
+  if (e.code === "Space") jump();
+  if (e.code === "KeyR") resetGame();
+});
+
+// Start game
+gameLoop();
+</script>
+
+</body>
+</html>
+```
+
+
+  
+
